@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AquaWatch</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="/static/styles.css?v=20260605-confidence" />
+  </head>
+  <body>
+    <div class="shell">
+      <aside class="rail" aria-label="Navigation">
+        <div class="brand">
+          <span class="brand-mark">A</span>
+          <span class="brand-name">AquaWatch</span>
+        </div>
+        <nav>
+          <button class="nav-item active" data-view-target="dashboard-view" type="button" title="Dashboard">
+            <span>D</span><strong>Dashboard</strong>
+          </button>
+          <button class="nav-item" data-view-target="sam3-view" type="button" title="SAM3 Analyse">
+            <span>S</span><strong>SAM3 Analyse</strong>
+          </button>
+          <button class="nav-item" data-view-target="yolo-view" type="button" title="YOLO Tracking">
+            <span>Y</span><strong>YOLO Tracking</strong>
+          </button>
+          <button class="nav-item" data-view-target="dashboard-view" type="button" title="Beobachtungen">
+            <span>O</span><strong>Observationen</strong>
+          </button>
+          <button class="nav-item" data-view-target="dashboard-view" type="button" title="Report">
+            <span>R</span><strong>Reports</strong>
+          </button>
+        </nav>
+        <div class="rail-status">
+          <div class="status-card">
+            <span id="monitor-dot" class="status-dot"></span>
+            <strong id="monitor-state">Monitor bereit</strong>
+            <small id="monitor-detail">Intervall --</small>
+          </div>
+          <div class="status-card">
+            <strong>NAS-01</strong>
+            <small>Lokaler PC/NAS Betrieb</small>
+          </div>
+        </div>
+      </aside>
+
+      <main class="workspace">
+        <header class="topbar">
+          <div class="topbar-title">
+            <h1>Dashboard</h1>
+            <span class="tank-select">Main Tank</span>
+            <span id="live-indicator" class="live-indicator">Bereit</span>
+          </div>
+          <div class="topbar-meta">
+            <span class="meta-chip">25.2 C</span>
+            <span class="meta-chip">7.2 pH</span>
+            <span id="sam3-status" class="meta-chip">SAM3 pruefen</span>
+          </div>
+          <div class="actions">
+            <button id="start-monitor" type="button">Start</button>
+            <button id="stop-monitor" type="button">Stop</button>
+            <button id="reset-demo" type="button">Demo neu laden</button>
+            <button id="refresh" class="primary" type="button">Aktualisieren</button>
+          </div>
+        </header>
+
+        <section id="dashboard-view" class="dashboard-grid app-view active-view">
+          <article class="panel camera-panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Live Camera</p>
+                <h2>Letzte Auswertung</h2>
+              </div>
+              <span id="latest-time" class="pill">Keine Daten</span>
+            </div>
+            <figure class="camera-frame">
+              <img id="camera-image" alt="Letztes Aquarium-Kamerabild mit Overlays" />
+              <figcaption class="camera-badge">
+                <strong id="camera-fish-badge">-- Fish</strong>
+                <span id="camera-activity-badge">Activity --</span>
+              </figcaption>
+            </figure>
+          </article>
+
+          <section class="metrics-column" aria-label="Kennzahlen">
+            <article class="metric-card">
+              <span>Wasserstand</span>
+              <strong id="water-level">--</strong>
+              <small id="water-confidence">Confidence --</small>
+            </article>
+            <article class="metric-card">
+              <span>Fischzaehlung</span>
+              <strong id="fish-count">--</strong>
+              <small id="model-confidence">Modell --</small>
+            </article>
+            <article class="metric-card">
+              <span>Aktivitaet</span>
+              <strong id="activity-index">--</strong>
+              <small id="status-flags">Keine Flags</small>
+            </article>
+            <article class="panel chart-panel">
+              <div class="panel-header compact">
+                <h2>24h-Trend</h2>
+              </div>
+              <div class="chart-box">
+                <svg id="trend-chart" role="img" aria-label="Wasserstand, Fischanzahl und Aktivitaet als Verlauf"></svg>
+              </div>
+            </article>
+          </section>
+
+          <article class="panel table-panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Historie</p>
+                <h2>Beobachtungen</h2>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Zeit</th>
+                    <th>Wasser</th>
+                    <th>Fische</th>
+                    <th>Aktivitaet</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="observations"></tbody>
+              </table>
+            </div>
+          </article>
+
+          <article class="panel report-panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Regelbasiert + optional LLM</p>
+                <h2>Tagesreport</h2>
+              </div>
+              <span id="report-status" class="pill">--</span>
+            </div>
+            <h3 id="report-headline">Noch kein Report</h3>
+            <p id="report-body"></p>
+            <div id="report-warnings" class="warning-list"></div>
+            <div id="report-uncertainties" class="uncertainty-list"></div>
+          </article>
+        </section>
+
+        <section id="sam3-view" class="app-view import-view" hidden>
+          <div id="sam3-import-panel" class="sam3-grid" role="region" aria-label="SAM3 Analyse">
+            <article class="panel sam3-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">SAM3</p>
+                  <h2>Prompt-Test auf eigenen Bildern</h2>
+                </div>
+                <span id="sam3-panel-pill" class="pill">Status pruefen</span>
+              </div>
+              <div id="sam3-status-detail" class="sam3-status-box"></div>
+              <form id="sam3-upload-form" class="import-form compact-form">
+                <label class="file-drop compact-drop">
+                  <span>Eigene Demo-Bilder hinzufuegen</span>
+                  <small>JPG, PNG, BMP oder WebP. Die Bilder landen unter data/imports/test_images.</small>
+                  <input id="sam3-upload-images" name="files" type="file" accept="image/*" multiple />
+                </label>
+                <button type="submit">Bilder fuer SAM3 importieren</button>
+              </form>
+              <label class="field-row">
+                <span>Text-Prompts</span>
+                <textarea id="sam3-prompts" rows="4" placeholder="fish&#10;neon tetra&#10;guppy"></textarea>
+              </label>
+              <label class="field-row range-field">
+                <span>SAM Confidence <strong id="sam3-confidence-value">&gt;= 0.25</strong></span>
+                <input id="sam3-confidence" type="range" min="0.25" max="0.95" step="0.01" value="0.25" />
+              </label>
+              <label class="field-row">
+                <span>Bild</span>
+                <select id="sam3-image-select"></select>
+              </label>
+              <div class="sam3-actions">
+                <button id="reload-sam3" type="button">Status/Bilder laden</button>
+                <button id="run-sam3-preview" class="primary" type="button">SAM3 Preview starten</button>
+                <button id="run-sam3-analyze" type="button">Als Beobachtung analysieren</button>
+              </div>
+              <div id="sam3-result" class="import-result"></div>
+            </article>
+
+            <article class="panel sam3-preview-panel">
+              <div class="panel-header">
+                <div>
+                  <p class="eyebrow">Preview</p>
+                  <h2>SAM3 Overlay</h2>
+                </div>
+                <span id="sam3-count" class="pill">0 Treffer</span>
+              </div>
+              <figure class="sam3-preview-frame">
+                <img id="sam3-preview-image" alt="SAM3 Preview Overlay" />
+              </figure>
+              <div id="sam3-box-list" class="sam3-box-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section id="yolo-view" class="app-view import-view" hidden>
+          <div class="subnav" role="tablist" aria-label="YOLO Funktionen">
+            <button class="subnav-item active" data-import-tab="training-import-panel" type="button" role="tab" aria-selected="true" aria-controls="training-import-panel">Trainingsdaten</button>
+            <button class="subnav-item" data-import-tab="label-import-panel" type="button" role="tab" aria-selected="false" aria-controls="label-import-panel">Labeln</button>
+          </div>
+
+          <div id="training-import-panel" class="import-tab import-grid" role="tabpanel">
+          <article class="panel import-panel">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">YOLO</p>
+                <h2>Trainingsdaten sammeln</h2>
+              </div>
+              <span class="pill">YOLO-ready</span>
+            </div>
+            <form id="training-data-form" class="import-form">
+              <label class="file-drop">
+                <span>Trainingsbilder auswaehlen</span>
+                <small>Ablage: data/training/images</small>
+                <input id="training-images" name="images" type="file" accept="image/*" multiple />
+              </label>
+              <label class="file-drop">
+                <span>Labels oder Annotationen auswaehlen</span>
+                <small>TXT, JSON, YAML, XML oder CSV. Ablage: data/training/labels</small>
+                <input id="training-labels" name="labels" type="file" multiple />
+              </label>
+              <label class="field-row">
+                <span>Notiz</span>
+                <input id="training-note" type="text" placeholder="z.B. Licht morgens, Frontscheibe, 3 Fische" />
+              </label>
+              <button class="primary" type="submit">Trainingsdaten importieren</button>
+            </form>
+            <div id="training-import-result" class="import-result"></div>
+          </article>
+          </div>
+
+          <div id="label-import-panel" class="import-tab label-grid" role="tabpanel" hidden>
+          <article class="panel label-sidebar">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">YOLO Labels</p>
+                <h2>Trainingsbilder</h2>
+              </div>
+              <button id="reload-label-images" type="button">Neu laden</button>
+            </div>
+            <div id="label-image-list" class="label-image-list"></div>
+          </article>
+
+          <article class="panel label-workbench">
+            <div class="panel-header">
+              <div>
+                <p class="eyebrow">Bounding Boxes</p>
+                <h2 id="label-current-title">Kein Bild gewaehlt</h2>
+              </div>
+              <span id="label-count" class="pill">0 Boxes</span>
+            </div>
+            <div class="label-tools">
+              <label class="class-select">
+                <span>Klasse</span>
+                <select id="label-class-select"></select>
+              </label>
+              <form id="label-class-form" class="class-form">
+                <input id="new-label-class" type="text" placeholder="neue Sorte, z.B. neon_tetra" />
+                <button type="submit">Hinzufuegen</button>
+              </form>
+              <button id="undo-label-box" type="button" disabled>Undo</button>
+              <button id="clear-label-boxes" type="button" disabled>Clear</button>
+              <button id="save-labels" class="primary" type="button" disabled>Labels speichern</button>
+            </div>
+            <div class="label-canvas-wrap">
+              <canvas id="label-canvas" width="960" height="540" aria-label="Bildlabeling Canvas"></canvas>
+            </div>
+            <div id="label-result" class="import-result"></div>
+          </article>
+          </div>
+        </section>
+      </main>
+    </div>
+    <div id="busy-overlay" class="busy-overlay" hidden aria-live="polite" aria-busy="true">
+      <div class="busy-card">
+        <strong id="busy-title">Auswertung laeuft</strong>
+        <span id="busy-detail">Bitte warten...</span>
+        <div class="busy-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100">
+          <span></span>
+        </div>
+        <small id="busy-elapsed">0s</small>
+      </div>
+    </div>
+    <script src="/static/app.js?v=20260605-confidence"></script>
+  </body>
+</html>

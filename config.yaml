@@ -1,0 +1,61 @@
+camera:
+  source: 0
+  capture_interval_seconds: 180
+  image_dir: data/images
+  width: 1920
+  height: 1080
+
+storage:
+  db_path: data/aquarium.sqlite3
+
+analysis:
+  water_roi:
+    x: 140
+    y: 110
+    width: 1080
+    height: 620
+  fish_roi:
+    x: 120
+    y: 140
+    width: 1120
+    height: 560
+  calibration:
+    min_level_cm: 0.0
+    max_level_cm: 45.0
+  thresholds:
+    min_water_level_cm: 34.0
+    max_water_level_cm: 45.0
+    min_fish_count: 1
+    max_activity_index: 0.42
+    low_activity_index: 0.015
+
+model:
+  yolo_model_path:
+  yolo_confidence: 0.35
+  yolo_classes:
+    - fish
+  yolo_world_enabled: true
+  yolo_world_model_path: models/yolov8s-worldv2.pt
+  yolo_world_prompts:
+    - fish
+    - aquarium fish
+    - guppy
+    - neon tetra
+    - corydoras
+    - shrimp
+  yolo_world_confidence: 0.10
+  yolo_world_device: cpu
+  yolo_world_imgsz: 960
+  sam3_enabled: true
+  sam3_model_path: models/sam3.pt
+  sam3_prompts:
+    - fish
+  sam3_confidence: 0.25
+  sam3_device: cpu
+  sam3_half: false
+  sam3_imgsz: 784
+
+reporting:
+  use_llm: false
+  model: gpt-4.1-mini
+  max_example_images: 3
